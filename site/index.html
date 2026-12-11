@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraWorld</title>
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #12151b; color: #e8eaed; }
+  header { padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  button, label.file { background: #2a303a; color: #e8eaed; border: 1px solid #3c4452; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  label.file input { display: none; }
+  #info { color: #9aa0a6; }
+  canvas { display: block; width: 100%; height: calc(100vh - 52px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>TerraWorld</h1>
+  <button id="rotL" title="Turn left">Turn left</button>
+  <button id="rotR" title="Turn right">Turn right</button>
+  <button id="zin">Zoom in</button>
+  <button id="zout">Zoom out</button>
+  <label class="file">Open world.json<input id="file" type="file" accept=".json,application/json"></label>
+  <span id="info">Loading...</span>
+</header>
+<canvas id="c"></canvas>
+<script id="world" type="application/json">/*WORLD_JSON*/null</script>
+<script>
+"use strict";
+const COLORS = {
+  stone: [154, 160, 166], sandstone: [216, 195, 138], obsidian: [70, 56, 102],
+  roof: [181, 71, 58], flag: [229, 57, 53],
+};
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const info = document.getElementById("info");
+const rawWorld = document.getElementById("world").textContent.trim();
+// The site copy has no data in it and loads world.json instead.
+let world = rawWorld.startsWith("/*") ? null : JSON.parse(rawWorld);
+let rot = 0, zoom = 10;
+
+function shade(rgb, f) { return `rgb(${rgb.map(v => Math.round(v * f)).join(",")})`; }
+
+function rotated(x, z, cx, cz) {
+  const dx = x - cx, dz = z - cz;
+  switch (rot) {
+    case 1: return [cx - dz, cz + dx];
+    case 2: return [cx - dx, cz - dz];
+    case 3: return [cx + dz, cz - dx];
+    default: return [x, z];
+  }
+}
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  if (!world || !world.castles || world.castles.length === 0) {
+    info.textContent = "No castles yet. Run terraform apply, then reload.";
+    return;
+  }
+  const blocks = [];
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const c of world.castles) for (const b of c.blocks) {
+    blocks.push(b);
+    minX = Math.min(minX, b[0]); maxX = Math.max(maxX, b[0]);
+    minZ = Math.min(minZ, b[2]); maxZ = Math.max(maxZ, b[2]);
+  }
+  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+  const items = blocks.map(([x, y, z, t]) => { const [rx, rz] = rotated(x, z, cx, cz); return { rx, rz, y, t }; });
+  items.sort((a, b) => (a.rx + a.rz) - (b.rx + b.rz) || a.y - b.y || a.rx - b.rx);
+  const tw = zoom, th = zoom / 2, h = zoom * 0.6;
+  const ox = canvas.clientWidth / 2 - (cx - cz) * tw / 2 * 0;
+  const oy = canvas.clientHeight / 2;
+  const px = (x, z) => ox + (x - z - (cx - cz)) * tw / 2;
+  const py = (x, z, y) => oy + (x + z - (cx + cz)) * th / 2 - y * h;
+  for (const it of items) {
+    const rgb = COLORS[it.t] || [200, 200, 200];
+    const x = it.rx, z = it.rz, y = it.y;
+    const top = [[px(x, z), py(x, z, y + 1)], [px(x + 1, z), py(x + 1, z, y + 1)],
+                 [px(x + 1, z + 1), py(x + 1, z + 1, y + 1)], [px(x, z + 1), py(x, z + 1, y + 1)]];
+    const left = [[px(x, z + 1), py(x, z + 1, y + 1)], [px(x + 1, z + 1), py(x + 1, z + 1, y + 1)],
+                  [px(x + 1, z + 1), py(x + 1, z + 1, y)], [px(x, z + 1), py(x, z + 1, y)]];
+    const right = [[px(x + 1, z), py(x + 1, z, y + 1)], [px(x + 1, z + 1), py(x + 1, z + 1, y + 1)],
+                   [px(x + 1, z + 1), py(x + 1, z + 1, y)], [px(x + 1, z), py(x + 1, z, y)]];
+    for (const [face, f] of [[left, 0.72], [right, 0.55], [top, 1]]) {
+      ctx.beginPath();
+      face.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b));
+      ctx.closePath();
+      ctx.fillStyle = shade(rgb, f);
+      ctx.fill();
+    }
+  }
+  info.textContent = world.castles.map(c => `${c.name}: ${c.blocks.length} blocks`).join(" | ");
+}
+
+async function start() {
+  if (!world) {
+    try { world = await (await fetch("world.json", { cache: "no-store" })).json(); }
+    catch (e) { world = null; }
+  }
+  draw();
+}
+document.getElementById("rotL").onclick = () => { rot = (rot + 3) % 4; draw(); };
+document.getElementById("rotR").onclick = () => { rot = (rot + 1) % 4; draw(); };
+document.getElementById("zin").onclick = () => { zoom = Math.min(40, zoom + 2); draw(); };
+document.getElementById("zout").onclick = () => { zoom = Math.max(4, zoom - 2); draw(); };
+document.getElementById("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { world = JSON.parse(await f.text()); draw(); }
+  catch (err) { info.textContent = "That file is not a world.json: " + err.message; }
+};
+window.addEventListener("resize", draw);
+window.__terraworld = { get world() { return world; }, draw };
+start();
+</script>
+</body>
+</html>

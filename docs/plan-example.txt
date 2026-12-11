@@ -1,0 +1,61 @@
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # world_castle.dune_fort will be updated in-place
+  ~ resource "world_castle" "dune_fort" {
+      ~ change       = "new castle: +295 blocks" -> "+0 blocks, -0 blocks, 294 blocks change type"
+        id           = "dune-fort"
+      ~ material     = "sandstone" -> "obsidian"
+        name         = "dune-fort"
+      ~ top_view     = <<-EOT
+          - dune-fort (sandstone) at x=26 z=4
+          + dune-fort (obsidian) at x=26 z=4
+            TTT#####TTT
+            TTT.....TTT
+            TTT.....TTT
+            #.........#
+            #.........#
+            #.........#
+            #.........#
+            #.........#
+            TTT.....TTT
+            TTT.....TTT
+            TTT#===#TTT
+        EOT
+        # (10 unchanged attributes hidden)
+    }
+
+  # world_castle.riverhold will be updated in-place
+  ~ resource "world_castle" "riverhold" {
+      ~ block_count  = 771 -> 867
+      ~ change       = "new castle: +771 blocks" -> "+96 blocks, -0 blocks, 0 blocks change type"
+        id           = "riverhold"
+        name         = "riverhold"
+      ~ side_view    = <<-EOT
+            # #       F       # #
+            ###     ^^^^^     ###
+            ###     +++++     ###
+          - ###     +++++     ###
+          - ###     +++++     ###
+            ### # # #+#+# # # ###
+            #####################
+          + #####################
+          + #####################
+            #########+++#########
+            #########+++#########
+            #########+++#########
+        EOT
+      ~ wall_height  = 4 -> 6
+        # (9 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ blocks             = {
+      ~ riverhold   = 771 -> 867
+        # (2 unchanged attributes hidden)
+    }
