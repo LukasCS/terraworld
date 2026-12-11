@@ -1,0 +1,9 @@
+# Everything scripts/check.sh needs, in one image: Go, the Terraform CLI and Node.
+#   docker build -f tools/Dockerfile.check -t terraworld-check tools
+#   docker run --rm -v "$PWD:/src" -w /src terraworld-check bash scripts/check.sh
+FROM hashicorp/terraform:1.14 AS terraform
+FROM node:24-bookworm-slim AS node
+FROM golang:1.25-bookworm
+COPY --from=terraform /bin/terraform /usr/local/bin/terraform
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+ENV CHECKPOINT_DISABLE=1 TF_IN_AUTOMATION=1

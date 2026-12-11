@@ -97,8 +97,8 @@ same page with the example world, for hosting as a static demo.
 
 ## What was tested, and how
 
-`scripts/check.sh` runs all of it (set `TERRAFORM=` to the CLI's path). Last run:
-23 of 23 checks passed in 9 seconds.
+`scripts/check.sh` runs all of it (set `TERRAFORM=` to the CLI's path). On 2026-12-11 in the image of
+`tools/Dockerfile.check` (Go 1.25, Terraform 1.14.9, Node 24) on a Windows laptop: 23 of 23 checks passed.
 
 | Part | How | Result |
 |---|---|---|
@@ -106,10 +106,19 @@ same page with the example world, for hosting as a static demo.
 | Provider (`internal/provider`) | 3 acceptance tests through `terraform-plugin-testing`, which runs the real Terraform CLI: create, empty second plan, in-place update with an exact block diff, rename replaces, 5 bad-value cases plus a bad name, deleted file, edited file, import | pass |
 | The example with the Terraform CLI | plan (3 to add, counts and top view in the plan), apply, empty plan, a change plan (2 to change, +96 blocks, 294 blocks change type, side view diff), deleted file rebuilt, destroy empties `world.json` | pass |
 | Viewer page | `tools/viewer_test.mjs` runs the page's script in Node with a stub canvas: it draws 3 faces for each of the 1,314 blocks, and each button redraws them all. Checked for the page apply writes and for `site/` | pass |
-| In a real browser | not done: no browser was available | untested |
+| In a real browser | `tools/see_it_run.py` opens `site/` in Chrome: 3 castles and 1,314 blocks loaded, the canvas drawn, Turn right redraws it differently, Zoom in still draws, no script errors | pass |
 
-Tested with Terraform 1.5.7 (built from source) and Go 1.25.8. Newer Terraform
-versions and OpenTofu use the same plugin protocol (version 6) but were not run.
+Tested with Terraform 1.5.7 (built from source, where it was first built) and Terraform 1.14.9 (here), with
+Go 1.25. OpenTofu uses the same plugin protocol (version 6) but was not run.
+
+## See it run
+
+`python tools/see_it_run.py` (needs Docker, Playwright and Chrome) builds the check image, runs
+`scripts/check.sh` in it and opens the viewer in Chrome. On 2026-12-11: 11 of 11. It runs on every push in
+GitHub Actions, which then publishes `site/`.
+`python tools/see_it_run.py https://lukascs.github.io/terraworld/` checks the published viewer.
+
+![The viewer in Chrome](docs/viewer.png)
 
 The check found two real bugs that are fixed: the site page failed to parse its
 empty data placeholder, and parallel deletes could leave a castle in
