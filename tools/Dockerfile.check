@@ -7,3 +7,6 @@ FROM golang:1.25-bookworm
 COPY --from=terraform /bin/terraform /usr/local/bin/terraform
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 ENV CHECKPOINT_DISABLE=1 TF_IN_AUTOMATION=1
+# The checkout belongs to another user than root in GitHub Actions, so git refuses to read it and
+# go build fails with "error obtaining VCS status". The build does not need the commit stamped in.
+ENV GOFLAGS=-buildvcs=false
